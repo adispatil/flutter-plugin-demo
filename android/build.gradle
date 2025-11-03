@@ -1,0 +1,94 @@
+group = "com.demoplugin.pmf.pmfdemo"
+version = "1.0-SNAPSHOT"
+
+buildscript {
+    ext.kotlin_version = "2.1.0"
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.9.1")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        // Local libs directory for .aar files
+        flatDir {
+            dirs 'libs'
+        }
+        // GitHub Packages repository (commented out - using local .aar instead)
+        // maven {
+        //     def githubOwner = project.findProperty("githubOwner") ?: "adispatil"
+        //     def githubRepo = project.findProperty("githubRepo") ?: "Toasty-Library"
+        //     url = uri("https://maven.pkg.github.com/${githubOwner}/${githubRepo}")
+        //     credentials {
+        //         username = project.findProperty("githubUsername") ?: System.getenv("GITHUB_USERNAME") ?: ""
+        //         password = project.findProperty("githubToken") ?: System.getenv("GITHUB_TOKEN") ?: ""
+        //     }
+        // }
+    }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+
+repositories {
+    flatDir {
+        dirs project.file('libs')
+    }
+}
+
+android {
+    namespace = "com.demoplugin.pmf.pmfdemo"
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_11
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+        test.java.srcDirs += "src/test/kotlin"
+    }
+
+    defaultConfig {
+        minSdk = 24
+    }
+
+    testOptions {
+        unitTests.all {
+            useJUnitPlatform()
+
+            testLogging {
+               events "passed", "skipped", "failed", "standardOut", "standardError"
+               outputs.upToDateWhen {false}
+               showStandardStreams = true
+            }
+        }
+    }
+}
+
+dependencies {
+    // Toasty Library - Using local .aar file via flatDir
+    // Place toastylibrary-release.aar in the android/libs/ directory
+    implementation(name: 'toastylibrary-release', ext: 'aar')
+    
+    // Remote library from GitHub Packages (commented out - using local .aar instead)
+    // def libraryVersion = project.findProperty("libraryVersion") ?: "1.0.0"
+    // implementation("com.aditya.toastylibrary:toastylibrary:${libraryVersion}")
+    
+    testImplementation("org.jetbrains.kotlin:kotlin-test")
+    testImplementation("org.mockito:mockito-core:5.0.0")
+}
