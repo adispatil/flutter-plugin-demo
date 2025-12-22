@@ -1,0 +1,5 @@
+framework module PmfdemoPlugin {
+    umbrella header "PmfdemoPlugin.h"
+    export *
+    module * { export * }
+}

@@ -22,16 +22,17 @@ allprojects {
         flatDir {
             dirs 'libs'
         }
-        // GitHub Packages repository (commented out - using local .aar instead)
-        // maven {
-        //     def githubOwner = project.findProperty("githubOwner") ?: "adispatil"
-        //     def githubRepo = project.findProperty("githubRepo") ?: "Toasty-Library"
-        //     url = uri("https://maven.pkg.github.com/${githubOwner}/${githubRepo}")
-        //     credentials {
-        //         username = project.findProperty("githubUsername") ?: System.getenv("GITHUB_USERNAME") ?: ""
-        //         password = project.findProperty("githubToken") ?: System.getenv("GITHUB_TOKEN") ?: ""
-        //     }
-        // }
+        // GitHub Packages repository for toastylibrarydemo
+        // Published at: https://github.com/Persistent-Mobile-Foundation/pmfbase/packages/2722927
+        maven {
+            def githubOwner = project.findProperty("githubOwner") ?: "Persistent-Mobile-Foundation"
+            def githubRepo = project.findProperty("githubRepo") ?: "pmfbase"
+            url = uri("https://maven.pkg.github.com/${githubOwner}/${githubRepo}")
+            credentials {
+                username = project.findProperty("githubUsername") ?: System.getenv("GITHUB_USERNAME") ?: ""
+                password = project.findProperty("githubToken") ?: System.getenv("GITHUB_TOKEN") ?: ""
+            }
+        }
     }
 }
 
@@ -41,6 +42,32 @@ apply plugin: "kotlin-android"
 repositories {
     flatDir {
         dirs project.file('libs')
+    }
+    
+    // Add Flutter's local repository for Flutter embedding dependencies
+    // Try android/local.properties first (most common)
+    def androidLocalProperties = new File(rootProject.projectDir, 'local.properties')
+    def flutterSdkPath = null
+    if (androidLocalProperties.exists()) {
+        def properties = new Properties()
+        androidLocalProperties.withInputStream { properties.load(it) }
+        flutterSdkPath = properties.getProperty('flutter.sdk')
+    }
+    
+    // Fallback to parent directories
+    if (!flutterSdkPath) {
+        def parentLocalProperties = new File(rootProject.projectDir.parentFile, 'local.properties')
+        if (parentLocalProperties.exists()) {
+            def properties = new Properties()
+            parentLocalProperties.withInputStream { properties.load(it) }
+            flutterSdkPath = properties.getProperty('flutter.sdk')
+        }
+    }
+    
+    if (flutterSdkPath) {
+        maven {
+            url "$flutterSdkPath/bin/cache/artifacts/engine"
+        }
     }
 }
 
@@ -65,6 +92,21 @@ android {
 
     defaultConfig {
         minSdk = 24
+        // ProGuard rules for this plugin
+        // These rules will be merged into client apps' ProGuard configuration
+        consumerProguardFiles 'proguard-rules.pro'
+    }
+
+    buildTypes {
+        release {
+            // Enable code obfuscation and minification to hide source code
+            minifyEnabled true
+            shrinkResources false // Set to false for libraries
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+        }
     }
 
     testOptions {
@@ -81,13 +123,75 @@ android {
 }
 
 dependencies {
+    // Flutter embedding dependencies (required for Flutter plugins)
+    // When building standalone, Flutter classes are provided by the Flutter SDK
+    // We use compileOnly since these will be available at runtime in Flutter apps
+    // For compilation, we need to reference Flutter's local JAR files
+    
+    // Try to find Flutter SDK from android/local.properties (most common location)
+    def androidLocalProperties = new File(rootProject.projectDir, 'local.properties')
+    def flutterSdkPath = null
+    if (androidLocalProperties.exists()) {
+        def properties = new Properties()
+        androidLocalProperties.withInputStream { properties.load(it) }
+        flutterSdkPath = properties.getProperty('flutter.sdk')
+    }
+    
+    // Also try parent directory's local.properties
+    if (!flutterSdkPath) {
+        def parentLocalProperties = new File(rootProject.projectDir.parentFile, 'local.properties')
+        if (parentLocalProperties.exists()) {
+            def properties = new Properties()
+            parentLocalProperties.withInputStream { properties.load(it) }
+            flutterSdkPath = properties.getProperty('flutter.sdk')
+        }
+    }
+    
+    // Also try root project's parent (for Flutter plugin structure)
+    if (!flutterSdkPath) {
+        def rootLocalProperties = new File(rootProject.projectDir.parentFile.parentFile, 'local.properties')
+        if (rootLocalProperties.exists()) {
+            def properties = new Properties()
+            rootLocalProperties.withInputStream { properties.load(it) }
+            flutterSdkPath = properties.getProperty('flutter.sdk')
+        }
+    }
+    
+    if (flutterSdkPath) {
+        // Find Flutter embedding JAR in artifacts directory
+        // Use android-arm version for compilation (any android-* version works)
+        def flutterJar = new File("$flutterSdkPath/bin/cache/artifacts/engine/android-arm/flutter.jar")
+        if (flutterJar.exists()) {
+            compileOnly(files(flutterJar))
+            println "Using Flutter embedding: $flutterJar"
+        } else {
+            // Fallback: try to find any flutter.jar
+            def artifactsDir = new File("$flutterSdkPath/bin/cache/artifacts/engine")
+            if (artifactsDir.exists()) {
+                artifactsDir.listFiles().each { dir ->
+                    if (dir.isDirectory() && dir.name.startsWith("android-")) {
+                        def jar = new File(dir, "flutter.jar")
+                        if (jar.exists()) {
+                            compileOnly(files(jar))
+                            println "Using Flutter embedding: $jar"
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        println "Warning: Flutter SDK path not found. Flutter classes may not be available for compilation."
+        println "Please ensure Flutter SDK path is set in local.properties"
+    }
+    
     // Toasty Library - Using local .aar file via flatDir
     // Place toastylibrary-release.aar in the android/libs/ directory
     implementation(name: 'toastylibrary-release', ext: 'aar')
     
     // Remote library from GitHub Packages (commented out - using local .aar instead)
-    // def libraryVersion = project.findProperty("libraryVersion") ?: "1.0.0"
-    // implementation("com.aditya.toastylibrary:toastylibrary:${libraryVersion}")
+    // Published at: https://github.com/Persistent-Mobile-Foundation/pmfbase/packages/2722927
+    // implementation("com.aditya.toastylibrary:toastylibrarydemo:1.0.0")
     
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("org.mockito:mockito-core:5.0.0")

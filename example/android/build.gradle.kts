@@ -6,20 +6,21 @@ allprojects {
         flatDir {
             dirs("libs")
         }
-        // GitHub Packages repository (commented out - using local .aar instead)
-        // maven {
-        //     val githubOwner = project.findProperty("githubOwner") as String? ?: "adispatil"
-        //     val githubRepo = project.findProperty("githubRepo") as String? ?: "Toasty-Library"
-        //     url = uri("https://maven.pkg.github.com/${githubOwner}/${githubRepo}")
-        //     credentials {
-        //         username = project.findProperty("githubUsername") as String?
-        //             ?: System.getenv("GITHUB_USERNAME")
-        //             ?: ""
-        //         password = project.findProperty("githubToken") as String?
-        //             ?: System.getenv("GITHUB_TOKEN")
-        //             ?: ""
-        //     }
-        // }
+        // GitHub Packages repository for toastylibrarydemo
+        // Published at: https://github.com/Persistent-Mobile-Foundation/pmfbase/packages/2722927
+        maven {
+            val githubOwner = project.findProperty("githubOwner") as String? ?: "Persistent-Mobile-Foundation"
+            val githubRepo = project.findProperty("githubRepo") as String? ?: "pmfbase"
+            url = uri("https://maven.pkg.github.com/${githubOwner}/${githubRepo}")
+            credentials {
+                username = project.findProperty("githubUsername") as String?
+                    ?: System.getenv("GITHUB_USERNAME")
+                    ?: ""
+                password = project.findProperty("githubToken") as String?
+                    ?: System.getenv("GITHUB_TOKEN")
+                    ?: ""
+            }
+        }
     }
 }
 
